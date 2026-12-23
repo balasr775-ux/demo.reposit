@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Corner Grocery Cart</title>
+<meta name="claude:search" content="A simple shopping cart demo styled as a small grocery shop. Add products, change quantities, remove items and see the total update like a printed receipt.">
+<style>
+:root{color-scheme:light;--bg:#eef3ee;--card:#fff;--ink:#17261d;--muted:#5a6b60;--line:#c5d2c8;--accent:#1f6b45;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111b15;--card:#1a2720;--ink:#e6efe8;--muted:#9fb1a5;--line:#334539;--accent:#6fcf97;--on:#0e2116}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111b15;--card:#1a2720;--ink:#e6efe8;--muted:#9fb1a5;--line:#334539;--accent:#6fcf97;--on:#0e2116}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:24px 16px}
+main{max-width:860px;margin:auto;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+h1{width:100%;font-size:1.8rem}
+h2{font-size:1.15rem}
+.shop{flex:2 1 340px}
+.cart{flex:1 1 260px;background:var(--card);padding:20px;border-top:4px solid var(--accent)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.row small{display:block;color:var(--muted)}
+button{font:inherit;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--on);border-radius:6px;padding:6px 14px}
+.qty button{background:none;color:var(--accent);padding:0 10px}
+.qty{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.total{display:flex;justify-content:space-between;font-weight:700;font-size:1.3rem;padding:16px 0}
+.empty{color:var(--muted);padding:12px 0}
+#clear{background:none;color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>Corner Grocery</h1>
+<section class="shop" id="shop"></section>
+<aside class="cart">
+<h2>Your cart (<span id="count">0</span>)</h2>
+<div id="items"></div>
+<div class="total"><span>Total</span><span id="total"></span></div>
+<button id="clear">Empty cart</button>
+</aside>
+</main>
+<script>
+const products = [
+  {id:1, name:"Basmati rice, 1 kg", price:140},
+  {id:2, name:"Toor dal, 500 g", price:95},
+  {id:3, name:"Filter coffee, 250 g", price:180},
+  {id:4, name:"Milk, 1 L", price:60},
+  {id:5, name:"Bananas, 6", price:45}
+];
+let cart = {};  // { productId: quantity }
+try { cart = JSON.parse(localStorage.getItem("cart")) || {}; } catch (e) {}
+
+const $ = id => document.getElementById(id);
+const money = n => "₹" + n.toLocaleString("en-IN");
+
+$("shop").innerHTML = products.map(p =>
+  `<div class="row"><div>${p.name}<small>${money(p.price)}</small></div>
+   <button data-id="${p.id}" data-change="1">Add to cart</button></div>`).join("");
+
+function render() {
+  const chosen = products.filter(p => cart[p.id]);
+  $("items").innerHTML = chosen.map(p =>
+    `<div class="row"><div>${p.name}<small>${money(p.price * cart[p.id])}</small></div>
+     <div class="qty">
+       <button data-id="${p.id}" data-change="-1" aria-label="Remove one ${p.name}">−</button>
+       <span>${cart[p.id]}</span>
+       <button data-id="${p.id}" data-change="1" aria-label="Add one ${p.name}">+</button>
+     </div></div>`).join("") || `<p class="empty">Your cart is empty. Add something from the list.</p>`;
+  $("count").textContent = chosen.reduce((s, p) => s + cart[p.id], 0);
+  $("total").textContent = money(chosen.reduce((s, p) => s + p.price * cart[p.id], 0));
+  try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {}
+}
+
+document.addEventListener("click", e => {
+  const { id, change } = e.target.dataset;
+  if (e.target.id === "clear") cart = {};
+  else if (id) {
+    cart[id] = (cart[id] || 0) + Number(change);
+    if (cart[id] <= 0) delete cart[id];
+  } else return;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
